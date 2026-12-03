@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { InstallAppBanner } from '@/components/install-app-banner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/features/auth/auth-provider'
 import { GuestOnly } from '@/features/auth/guest-only'
@@ -182,6 +183,7 @@ export default function App() {
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </BrowserRouter>
+          <InstallAppBanner />
         </AuthProvider>
       </TooltipProvider>
     </ThemeProvider>
