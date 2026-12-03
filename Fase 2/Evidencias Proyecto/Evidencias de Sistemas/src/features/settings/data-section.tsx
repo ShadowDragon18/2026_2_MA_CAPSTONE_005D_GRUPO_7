@@ -8,11 +8,15 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { NativeSelect } from '@/components/native-select'
 import { downloadSystemBackup } from '@/features/settings/backup-api'
 import { exportPatientsToExcel } from '@/features/settings/export-patients'
 import { FormStatus } from '@/features/settings/form-status'
+import { PATIENT_DATE_FILTER_OPTIONS } from '@/types/patient'
+import type { PatientDateFilter } from '@/types/patient'
 
 export function DataSection() {
+  const [exportScope, setExportScope] = useState<PatientDateFilter>('all')
   const [exportState, setExportState] = useState<
     { busy: boolean; status: string | null; error: string | null }
   >({ busy: false, status: null, error: null })
@@ -23,13 +27,18 @@ export function DataSection() {
   async function handleExport() {
     setExportState({ busy: true, status: null, error: null })
     try {
-      const count = await exportPatientsToExcel()
+      const { exportedCount, totalCount } =
+        await exportPatientsToExcel(exportScope)
+      const omitted = totalCount - exportedCount
       setExportState({
         busy: false,
         status:
-          count > 0
-            ? `Se descargó la planilla con ${count} ${count === 1 ? 'paciente' : 'pacientes'}.`
-            : 'No hay pacientes para exportar todavía.',
+          exportedCount > 0
+            ? `Se descargó la planilla con ${exportedCount} ${exportedCount === 1 ? 'paciente' : 'pacientes'}.` +
+              (omitted > 0
+                ? ` Se omitieron ${omitted} sin atención ni pago registrado.`
+                : '')
+            : 'No hay pacientes con atención o pago registrado en ese periodo.',
         error: null,
       })
     } catch (exportError) {
@@ -72,9 +81,10 @@ export function DataSection() {
         <CardHeader>
           <CardTitle>Exportar a Excel</CardTitle>
           <CardDescription>
-            Descarga una planilla (.csv, se abre directo en Excel) con todos
-            los pacientes registrados, con las mismas columnas que la tabla
-            de Pacientes.
+            Descarga una planilla .xlsx (se abre directo en Excel, con las
+            columnas bien separadas) con los pacientes del periodo que
+            elijas. No incluye pacientes sin ninguna atención ni pago
+            registrado.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -85,21 +95,38 @@ export function DataSection() {
             <FormStatus tone="error" message={exportState.error} />
           ) : null}
 
-          <Button
-            type="button"
-            className="rounded-lg"
-            disabled={exportState.busy}
-            onClick={() => {
-              void handleExport()
-            }}
-          >
-            {exportState.busy ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <FileSpreadsheet className="size-4" />
-            )}
-            Exportar pacientes a Excel
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <NativeSelect
+              className="w-full sm:w-48"
+              value={exportScope}
+              aria-label="Periodo a exportar"
+              onChange={(event) =>
+                setExportScope(event.target.value as PatientDateFilter)
+              }
+            >
+              {PATIENT_DATE_FILTER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </NativeSelect>
+
+            <Button
+              type="button"
+              className="rounded-lg"
+              disabled={exportState.busy}
+              onClick={() => {
+                void handleExport()
+              }}
+            >
+              {exportState.busy ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="size-4" />
+              )}
+              Exportar a Excel
+            </Button>
+          </div>
         </CardContent>
       </Card>
 

@@ -5,6 +5,10 @@
 
 :root {
   color-scheme: light;
+  /* Alto real del header: 4rem + el margen de seguridad del notch/cámara
+     en iPhone cuando la app corre instalada (PWA) a pantalla completa.
+     En navegadores sin notch, env(...) vale 0 y queda igual que antes. */
+  --app-header-offset: calc(4rem + env(safe-area-inset-top, 0px));
   --background: oklch(0.985 0.004 210);
   --foreground: oklch(0.22 0.02 220);
   --card: oklch(1 0 0);
@@ -134,6 +138,9 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    /* Deja aire bajo el indicador de inicio del iPhone cuando la app
+       corre instalada (PWA) a pantalla completa. */
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   /* Windows pinta el listado nativo claro y hereda el color del select.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '@/components/page-header'
+import { PaginationBar } from '@/components/pagination-bar'
 import { ColorPickerBar } from '@/features/consultations/color-picker-bar'
 import { ConsultationFormDialog } from '@/features/consultations/consultation-form-dialog'
 import { ConsultationsTable } from '@/features/consultations/consultations-table'
@@ -46,6 +47,8 @@ import type {
 } from '@/types/consultation'
 import { EMPTY_CONSULTATION_FILTERS } from '@/types/consultation'
 
+const CONSULTATIONS_PAGE_SIZE = 40
+
 export function ConsultationsPage() {
   const { user } = useAuth()
   const { settings } = useClinicSettings()
@@ -75,9 +78,24 @@ export function ConsultationsPage() {
     null,
   )
 
+  const [page, setPage] = useState(1)
+  const totalPages = Math.max(
+    1,
+    Math.ceil(records.length / CONSULTATIONS_PAGE_SIZE),
+  )
+  const currentPage = Math.min(page, totalPages)
+  const pageRecords = useMemo(
+    () =>
+      records.slice(
+        (currentPage - 1) * CONSULTATIONS_PAGE_SIZE,
+        currentPage * CONSULTATIONS_PAGE_SIZE,
+      ),
+    [records, currentPage],
+  )
+
   const rowIds = useMemo(
-    () => records.map((record) => record.patientId),
-    [records],
+    () => pageRecords.map((record) => record.patientId),
+    [pageRecords],
   )
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
@@ -418,7 +436,13 @@ export function ConsultationsPage() {
         }
       />
 
-      <ConsultationsToolbar filters={filters} onFiltersChange={setFilters} />
+      <ConsultationsToolbar
+        filters={filters}
+        onFiltersChange={(next) => {
+          setFilters(next)
+          setPage(1)
+        }}
+      />
 
       {error ? (
         <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -426,8 +450,17 @@ export function ConsultationsPage() {
         </p>
       ) : null}
 
+      {!isLoading ? (
+        <PaginationBar
+          page={currentPage}
+          pageSize={CONSULTATIONS_PAGE_SIZE}
+          totalItems={records.length}
+          onPageChange={setPage}
+        />
+      ) : null}
+
       <ConsultationsTable
-        records={records}
+        records={pageRecords}
         isLoading={isLoading}
         canEdit={canEdit}
         canDelete={canDelete}

@@ -51,7 +51,14 @@ export function AppSidebar({ variant = 'desktop' }: AppSidebarProps) {
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
-      <div className="p-4">
+      <div
+        className="p-4"
+        style={
+          variant === 'drawer'
+            ? { paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))' }
+            : undefined
+        }
+      >
         <BrandLogo imgClassName="h-11" />
       </div>
       <Separator />
@@ -97,7 +104,14 @@ export function AppSidebar({ variant = 'desktop' }: AppSidebarProps) {
           ))}
         </nav>
       </ScrollArea>
-      <div className="border-t border-sidebar-border p-4">
+      <div
+        className="border-t border-sidebar-border p-4"
+        style={
+          variant === 'drawer'
+            ? { paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }
+            : undefined
+        }
+      >
         <UserMenu />
       </div>
     </div>

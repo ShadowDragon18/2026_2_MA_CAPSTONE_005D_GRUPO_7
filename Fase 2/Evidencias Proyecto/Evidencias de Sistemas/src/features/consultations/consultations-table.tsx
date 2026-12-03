@@ -1,7 +1,8 @@
 import { Mail, Pencil, Square, Stethoscope, Trash2 } from 'lucide-react'
-import type { MouseEvent } from 'react'
+import { useRef, type MouseEvent } from 'react'
 import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
+import { TableScrollbar } from '@/components/table-scrollbar'
 import { WarrantyButton } from '@/components/warranty-button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -65,6 +66,9 @@ export function ConsultationsTable({
   onToggleWarranty,
   onFinishVisit,
 }: ConsultationsTableProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const hasRows = !isLoading && records.length > 0
+
   if (isLoading) {
     return (
       <div className="space-y-2 rounded-xl border border-border bg-card p-4">
@@ -86,7 +90,8 @@ export function ConsultationsTable({
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div ref={wrapperRef} className="rounded-xl border border-border bg-card">
+      <TableScrollbar containerRef={wrapperRef} enabled={hasRows} />
       <Table className="min-w-[1280px]">
         <TableHeader>
           <TableRow className="hover:bg-transparent">

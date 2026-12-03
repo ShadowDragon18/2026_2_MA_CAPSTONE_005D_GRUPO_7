@@ -89,6 +89,21 @@ export function matchCaptadorId(
   )
 }
 
+// Un paciente "sin actividad" existe en el sistema pero nunca tuvo una
+// atención ni un pago: sin hora de entrada/salida, sin método ni estado de
+// pago, sin condición registrada y sin monto. Se usa para no incluirlos en
+// la exportación a Excel.
+export function hasPatientActivity(patient: Patient): boolean {
+  return Boolean(
+    patient.entryTime ||
+      patient.exitTime ||
+      patient.paymentMethod ||
+      patient.paymentStatus ||
+      patient.condition?.trim() ||
+      patient.amount > 0,
+  )
+}
+
 export function isPatientRecordComplete(patient: Patient): boolean {
   const hasDocument =
     patient.documentType === 'Extranjero' ||

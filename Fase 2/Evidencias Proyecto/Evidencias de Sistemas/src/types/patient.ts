@@ -32,6 +32,18 @@ export type PatientDateFilter =
   | 'this_month'
   | 'this_year'
 
+export const PATIENT_DATE_FILTER_OPTIONS: {
+  value: PatientDateFilter
+  label: string
+}[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'today', label: 'Hoy' },
+  { value: 'yesterday', label: 'Ayer' },
+  { value: 'this_week', label: 'Esta semana' },
+  { value: 'this_month', label: 'Este mes' },
+  { value: 'this_year', label: 'Este año' },
+]
+
 export type PatientCompletionFilter = 'all' | 'incomplete' | 'complete'
 
 export type PatientSort = 'recent' | 'oldest'

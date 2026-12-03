@@ -4,21 +4,11 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type {
   PatientCompletionFilter,
-  PatientDateFilter,
   PatientFilters,
   PatientSort,
   PaymentStatus,
 } from '@/types/patient'
-import { PAYMENT_STATUSES } from '@/types/patient'
-
-const DATE_FILTERS: { value: PatientDateFilter; label: string }[] = [
-  { value: 'all', label: 'Todas' },
-  { value: 'today', label: 'Hoy' },
-  { value: 'yesterday', label: 'Ayer' },
-  { value: 'this_week', label: 'Esta semana' },
-  { value: 'this_month', label: 'Este mes' },
-  { value: 'this_year', label: 'Este año' },
-]
+import { PATIENT_DATE_FILTER_OPTIONS, PAYMENT_STATUSES } from '@/types/patient'
 
 interface PatientsToolbarProps {
   filters: PatientFilters
@@ -51,7 +41,7 @@ export function PatientsToolbar({
           role="group"
           aria-label="Fecha de registro"
         >
-          {DATE_FILTERS.map((option) => {
+          {PATIENT_DATE_FILTER_OPTIONS.map((option) => {
             const isActive = option.value === filters.date
 
             return (
