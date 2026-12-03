@@ -34,6 +34,8 @@ export type PatientDateFilter =
 
 export type PatientCompletionFilter = 'all' | 'incomplete' | 'complete'
 
+export type PatientSort = 'recent' | 'oldest'
+
 export interface Patient {
   id: string
   registeredAt: string
@@ -70,6 +72,7 @@ export interface PatientFilters {
   opticalName: string
   paymentStatus: PaymentStatus | 'all'
   completion: PatientCompletionFilter
+  sort: PatientSort
 }
 
 export const EMPTY_PATIENT_FILTERS: PatientFilters = {
@@ -78,4 +81,13 @@ export const EMPTY_PATIENT_FILTERS: PatientFilters = {
   opticalName: '',
   paymentStatus: 'all',
   completion: 'all',
+  sort: 'recent',
+}
+
+// Al cargar la página se parte en "Hoy" (no "Todas") para no traer de
+// entrada el historial completo de pacientes. "Limpiar filtros" sigue
+// llevando a "Todas", porque ahí el usuario pide verlos todos a propósito.
+export const DEFAULT_PATIENT_FILTERS: PatientFilters = {
+  ...EMPTY_PATIENT_FILTERS,
+  date: 'today',
 }

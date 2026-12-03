@@ -162,7 +162,7 @@ export async function listPatients(filters: PatientFilters): Promise<Patient[]> 
   let query = client
     .from('patients')
     .select('*')
-    .order('registered_at', { ascending: false })
+    .order('registered_at', { ascending: filters.sort === 'oldest' })
 
   const range = getDateFilterRange(filters.date)
   if (range) {

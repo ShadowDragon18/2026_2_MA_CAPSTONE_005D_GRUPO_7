@@ -1,4 +1,5 @@
 import {
+  DatabaseBackup,
   Lock,
   Palette,
   ShieldAlert,
@@ -29,6 +30,11 @@ const ADMIN_ITEMS = [
     to: '/configuracion/accesos-bloqueados',
     label: 'Accesos bloqueados',
     icon: Lock,
+  },
+  {
+    to: '/configuracion/datos',
+    label: 'Datos y respaldo',
+    icon: DatabaseBackup,
   },
 ] as const
 

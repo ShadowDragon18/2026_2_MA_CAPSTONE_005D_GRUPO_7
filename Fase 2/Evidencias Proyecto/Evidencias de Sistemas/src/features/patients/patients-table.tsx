@@ -1,5 +1,5 @@
 import { Pencil, Play, Square, Trash2, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { EmptyState } from '@/components/empty-state'
 import { Button } from '@/components/ui/button'
 import { WarrantyButton } from '@/components/warranty-button'
@@ -79,6 +79,142 @@ export function PatientsTable({
   const [automaticById, setAutomaticById] = useState<Record<string, boolean>>(
     {},
   )
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const scrollbarRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const thumbRef = useRef<HTMLDivElement>(null)
+  const hasRows = !isLoading && patients.length > 0
+
+  // Barra de desplazamiento horizontal propia, siempre visible arriba de la
+  // tabla. No se usa la barra nativa del navegador porque en varios
+  // sistemas (p. ej. macOS con trackpad) esa barra queda oculta hasta que
+  // el usuario mueve el mouse sobre ella, lo que la hacía "invisible".
+  useLayoutEffect(() => {
+    if (!hasRows) {
+      return
+    }
+
+    const container = wrapperRef.current?.querySelector<HTMLDivElement>(
+      '[data-slot="table-container"]',
+    )
+    const scrollbar = scrollbarRef.current
+    const track = trackRef.current
+    const thumb = thumbRef.current
+    if (!container || !scrollbar || !track || !thumb) {
+      return
+    }
+
+    // La barra propia queda arriba; la nativa (abajo) se oculta, pero la
+    // tabla sigue siendo desplazable con el mouse, trackpad o teclado.
+    container.classList.add('scrollbar-hidden-x')
+
+    const MIN_THUMB_WIDTH = 32
+
+    const update = () => {
+      const trackWidth = track.clientWidth
+      const scrollWidth = container.scrollWidth
+      const clientWidth = container.clientWidth
+      const canScroll = scrollWidth > clientWidth + 1
+
+      scrollbar.classList.toggle('hidden', !canScroll)
+      if (!canScroll) {
+        return
+      }
+
+      const thumbWidth = Math.min(
+        trackWidth,
+        Math.max(MIN_THUMB_WIDTH, (clientWidth / scrollWidth) * trackWidth),
+      )
+      const maxThumbLeft = Math.max(0, trackWidth - thumbWidth)
+      const maxScrollLeft = scrollWidth - clientWidth
+      const ratio = maxScrollLeft > 0 ? container.scrollLeft / maxScrollLeft : 0
+
+      thumb.style.width = `${thumbWidth}px`
+      thumb.style.left = `${ratio * maxThumbLeft}px`
+    }
+
+    update()
+
+    container.addEventListener('scroll', update)
+    window.addEventListener('resize', update)
+
+    const observer = new ResizeObserver(update)
+    observer.observe(container)
+    observer.observe(track)
+    const table = container.querySelector('table')
+    if (table) {
+      observer.observe(table)
+    }
+
+    let dragStartX = 0
+    let dragStartScrollLeft = 0
+    let dragging = false
+
+    const onThumbPointerDown = (event: PointerEvent) => {
+      event.preventDefault()
+      dragging = true
+      dragStartX = event.clientX
+      dragStartScrollLeft = container.scrollLeft
+      thumb.setPointerCapture(event.pointerId)
+    }
+
+    const onThumbPointerMove = (event: PointerEvent) => {
+      if (!dragging) {
+        return
+      }
+
+      const trackWidth = track.clientWidth
+      const thumbWidth = thumb.clientWidth
+      const maxThumbLeft = trackWidth - thumbWidth
+      const maxScrollLeft = container.scrollWidth - container.clientWidth
+      if (maxThumbLeft <= 0 || maxScrollLeft <= 0) {
+        return
+      }
+
+      const deltaX = event.clientX - dragStartX
+      const deltaScroll = (deltaX / maxThumbLeft) * maxScrollLeft
+      container.scrollLeft = dragStartScrollLeft + deltaScroll
+    }
+
+    const onThumbPointerUp = (event: PointerEvent) => {
+      dragging = false
+      thumb.releasePointerCapture(event.pointerId)
+    }
+
+    const onTrackPointerDown = (event: PointerEvent) => {
+      if (event.target === thumb) {
+        return
+      }
+
+      const trackRect = track.getBoundingClientRect()
+      const thumbWidth = thumb.clientWidth
+      const trackWidth = track.clientWidth
+      const maxThumbLeft = trackWidth - thumbWidth
+      const maxScrollLeft = container.scrollWidth - container.clientWidth
+      if (maxThumbLeft <= 0 || maxScrollLeft <= 0) {
+        return
+      }
+
+      const clickX = event.clientX - trackRect.left - thumbWidth / 2
+      const targetThumbLeft = Math.min(Math.max(clickX, 0), maxThumbLeft)
+      container.scrollLeft = (targetThumbLeft / maxThumbLeft) * maxScrollLeft
+    }
+
+    thumb.addEventListener('pointerdown', onThumbPointerDown)
+    thumb.addEventListener('pointermove', onThumbPointerMove)
+    thumb.addEventListener('pointerup', onThumbPointerUp)
+    track.addEventListener('pointerdown', onTrackPointerDown)
+
+    return () => {
+      container.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      observer.disconnect()
+      thumb.removeEventListener('pointerdown', onThumbPointerDown)
+      thumb.removeEventListener('pointermove', onThumbPointerMove)
+      thumb.removeEventListener('pointerup', onThumbPointerUp)
+      track.removeEventListener('pointerdown', onTrackPointerDown)
+    }
+  }, [hasRows])
 
   function isAutomaticTime(id: string): boolean {
     return automaticById[id] !== false
@@ -135,7 +271,22 @@ export function PatientsTable({
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div ref={wrapperRef} className="rounded-xl border border-border bg-card">
+      <div
+        ref={scrollbarRef}
+        className="sticky top-16 z-10 rounded-t-xl border-b border-border bg-card px-3 py-2"
+      >
+        <div ref={trackRef} className="relative h-1.5">
+          <div className="absolute inset-0 rounded-full bg-muted" />
+          <div
+            ref={thumbRef}
+            role="scrollbar"
+            aria-orientation="horizontal"
+            aria-label="Desplazamiento horizontal de la tabla"
+            className="absolute top-0 h-1.5 w-0 cursor-grab touch-none rounded-full bg-primary/70 transition-colors hover:bg-primary active:cursor-grabbing"
+          />
+        </div>
+      </div>
       <Table className="min-w-[1680px]">
         <TableHeader>
           <TableRow className="hover:bg-transparent">

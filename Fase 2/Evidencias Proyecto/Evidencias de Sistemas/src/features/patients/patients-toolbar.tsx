@@ -6,6 +6,7 @@ import type {
   PatientCompletionFilter,
   PatientDateFilter,
   PatientFilters,
+  PatientSort,
   PaymentStatus,
 } from '@/types/patient'
 import { PAYMENT_STATUSES } from '@/types/patient'
@@ -122,6 +123,21 @@ export function PatientsToolbar({
             <option value="all">Todas las fichas</option>
             <option value="incomplete">Datos incompletos</option>
             <option value="complete">Datos completos</option>
+          </NativeSelect>
+
+          <NativeSelect
+            className="w-full sm:w-48"
+            value={filters.sort}
+            aria-label="Orden"
+            onChange={(event) =>
+              onFiltersChange({
+                ...filters,
+                sort: event.target.value as PatientSort,
+              })
+            }
+          >
+            <option value="recent">Más recientes primero</option>
+            <option value="oldest">Más antiguos primero</option>
           </NativeSelect>
 
           {hasActiveFilters ? (

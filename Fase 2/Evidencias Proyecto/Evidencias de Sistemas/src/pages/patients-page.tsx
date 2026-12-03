@@ -1,6 +1,7 @@
 import { ListChecks, Plus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '@/components/page-header'
+import { PaginationBar } from '@/components/pagination-bar'
 import { Button } from '@/components/ui/button'
 import { ColorPickerBar } from '@/features/consultations/color-picker-bar'
 import {
@@ -37,7 +38,9 @@ import { useDebouncedCallback } from '@/lib/realtime/use-debounced-callback'
 import { useAuth } from '@/hooks/use-auth'
 import { useClinicSettings } from '@/hooks/use-clinic-settings'
 import type { Patient, PatientFilters } from '@/types/patient'
-import { EMPTY_PATIENT_FILTERS } from '@/types/patient'
+import { DEFAULT_PATIENT_FILTERS, EMPTY_PATIENT_FILTERS } from '@/types/patient'
+
+const PATIENTS_PAGE_SIZE = 40
 
 export function PatientsPage() {
   const { user } = useAuth()
@@ -46,7 +49,7 @@ export function PatientsPage() {
   const canDelete = user ? canDeletePatients(user.role) : false
   const canChangeColor = user ? canChangePatientColor(user.role) : false
 
-  const [filters, setFilters] = useState<PatientFilters>(EMPTY_PATIENT_FILTERS)
+  const [filters, setFilters] = useState<PatientFilters>(DEFAULT_PATIENT_FILTERS)
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [patients, setPatients] = useState<Patient[]>([])
   const [opticalNames, setOpticalNames] = useState<string[]>([])
@@ -57,8 +60,26 @@ export function PatientsPage() {
   const [patientToDelete, setPatientToDelete] = useState<Patient | null>(null)
   const [patientToRestart, setPatientToRestart] = useState<Patient | null>(null)
   const [batchPaymentOpen, setBatchPaymentOpen] = useState(false)
+  const [page, setPage] = useState(1)
 
-  const rowIds = useMemo(() => patients.map((patient) => patient.id), [patients])
+  const totalPages = Math.max(
+    1,
+    Math.ceil(patients.length / PATIENTS_PAGE_SIZE),
+  )
+  const currentPage = Math.min(page, totalPages)
+  const pagePatients = useMemo(
+    () =>
+      patients.slice(
+        (currentPage - 1) * PATIENTS_PAGE_SIZE,
+        currentPage * PATIENTS_PAGE_SIZE,
+      ),
+    [patients, currentPage],
+  )
+
+  const rowIds = useMemo(
+    () => pagePatients.map((patient) => patient.id),
+    [pagePatients],
+  )
   const selection = useDragSelection(rowIds)
 
   const hasActiveFilters =
@@ -83,6 +104,7 @@ export function PatientsPage() {
       opticalName: filters.opticalName,
       paymentStatus: filters.paymentStatus,
       completion: filters.completion,
+      sort: filters.sort,
     }),
     [
       debouncedSearch,
@@ -90,6 +112,7 @@ export function PatientsPage() {
       filters.opticalName,
       filters.paymentStatus,
       filters.completion,
+      filters.sort,
     ],
   )
 
@@ -372,8 +395,14 @@ export function PatientsPage() {
         filters={filters}
         opticalNames={opticalNames}
         hasActiveFilters={hasActiveFilters}
-        onFiltersChange={setFilters}
-        onClearFilters={() => setFilters(EMPTY_PATIENT_FILTERS)}
+        onFiltersChange={(next) => {
+          setFilters(next)
+          setPage(1)
+        }}
+        onClearFilters={() => {
+          setFilters(EMPTY_PATIENT_FILTERS)
+          setPage(1)
+        }}
       />
 
       {error ? (
@@ -382,8 +411,17 @@ export function PatientsPage() {
         </p>
       ) : null}
 
+      {!isLoading ? (
+        <PaginationBar
+          page={currentPage}
+          pageSize={PATIENTS_PAGE_SIZE}
+          totalItems={patients.length}
+          onPageChange={setPage}
+        />
+      ) : null}
+
       <PatientsTable
-        patients={patients}
+        patients={pagePatients}
         isLoading={isLoading}
         canWrite={canWrite}
         canDelete={canDelete}

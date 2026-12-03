@@ -149,4 +149,15 @@
       background: white;
     }
   }
+
+  /* Oculta la barra de desplazamiento horizontal nativa (abajo) de una
+     tabla que ya expone una barra propia, sincronizada, arriba. El
+     contenido sigue siendo desplazable con el mouse/trackpad. */
+  .scrollbar-hidden-x {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hidden-x::-webkit-scrollbar {
+    display: none;
+  }
 }

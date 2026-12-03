@@ -7,6 +7,7 @@ import { RequireRole } from '@/features/auth/require-role'
 import { AppearanceSection } from '@/features/settings/appearance-section'
 import { BlockedAccessSection } from '@/features/settings/blocked-access-section'
 import { ClinicSection } from '@/features/settings/clinic-section'
+import { DataSection } from '@/features/settings/data-section'
 import { ProfileSection } from '@/features/settings/profile-section'
 import { SecuritySection } from '@/features/settings/security-section'
 import { UsersSection } from '@/features/settings/users-section'
@@ -162,6 +163,14 @@ export default function App() {
                     element={
                       <RequireRole roles={['admin']}>
                         <BlockedAccessSection />
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="datos"
+                    element={
+                      <RequireRole roles={['admin']}>
+                        <DataSection />
                       </RequireRole>
                     }
                   />
